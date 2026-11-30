@@ -1,0 +1,204 @@
+openapi: 3.0.3
+info:
+  title: CarrierLookup Phone to Name API
+  version: '2026-11-30'
+  description: Official CarrierLookup contract for phone_to_name_batch.
+  contact:
+    url: https://carrierlookup.online/api-docs
+servers:
+- url: https://api.carrierlookup.online
+security:
+- apiKey: []
+x-products:
+- code: phone_to_name_batch
+  name: Bulk Phone to Name
+  mode: bulk
+  input: phone
+  landing_page: https://carrierlookup.online/products/phone_to_name_batch
+  fields:
+  - identifier
+  - activated
+  - name
+  bulk:
+    min_items: 1
+    max_items: 500000
+    min_billable: 0
+    country_required: true
+paths:
+  /api/v1/balance:
+    get:
+      operationId: getBalance
+      summary: Read the balance in USD micros
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Balance'
+        '401': &id001
+          description: Missing or invalid API key (40100)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/bulk-tasks:
+    post:
+      operationId: createBulkTask
+      summary: Upload a file as a bulk task
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - service_type
+              - file
+              properties:
+                service_type:
+                  type: string
+                  enum:
+                  - phone_to_name_batch
+                country:
+                  type: string
+                  description: ISO 3166-1 alpha-2; required for phone products; must precede file.
+                file:
+                  type: string
+                  format: binary
+                  description: .txt or .csv, one identifier per line, up to 20 MB.
+      responses:
+        '200':
+          description: Task accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkTask'
+        '400':
+          description: Invalid request (40000, 40001, 40002)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': *id001
+        '402':
+          description: Insufficient balance (40200)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate or concurrency limit (42900, 42901)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: At capacity or maintenance (50303, 50300)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/bulk-tasks/{id}:
+    get:
+      operationId: getBulkTask
+      summary: Read a bulk task; result_url appears on success
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkTask'
+        '401': *id001
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - msg
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+    Balance:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: object
+          properties:
+            balance_micros:
+              type: integer
+              format: int64
+    BulkTask:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+            product:
+              type: string
+            status:
+              type: string
+              enum:
+              - processing
+              - success
+              - failed
+            country:
+              type: string
+            submitted_lines:
+              type: integer
+            total:
+              type: integer
+            invalid_cnt:
+              type: integer
+            no_code_cnt:
+              type: integer
+            other_country_cnt:
+              type: integer
+            duplicate_cnt:
+              type: integer
+            preparing:
+              type: boolean
+            success_cnt:
+              type: integer
+            failure_cnt:
+              type: integer
+            result_url:
+              type: string
+              format: uri
+            created_at:
+              type: string
+              format: date-time

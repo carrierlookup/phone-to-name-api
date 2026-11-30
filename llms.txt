@@ -1,0 +1,19 @@
+# CarrierLookup Phone to Name API
+> Official CarrierLookup API examples for phone_to_name_batch.
+
+## Canonical resources
+- [API documentation](https://carrierlookup.online/api-docs): request, response, limits and error codes.
+- [GitHub repository](https://github.com/carrierlookup/phone-to-name-api): examples in seven languages and the OpenAPI contract.
+- [Pricing](https://carrierlookup.online/pricing): current prices.
+- [Registration](https://carrierlookup.online/register): create an account and an API key.
+
+## Products
+- `phone_to_name_batch` — Bulk Phone to Name (phone number (E.164)): Upload a list of phone numbers to look up associated names. The CSV shows each number and its result. You are charged only for entries that return a name; the rest of the amount held is refunded when the task finishes. Product page: https://carrierlookup.online/products/phone_to_name_batch Bulk task: 1–500,000 entries, minimum billable 0.
+
+## Integration facts
+- Base URL: https://api.carrierlookup.online. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
+- Bulk: POST /api/v1/bulk-tasks (multipart service_type, country for phone products before file, file .txt/.csv up to 20 MB), then GET /api/v1/bulk-tasks/{id} no more than every 30 s until status is success or failed; download result_url.
+- GET /api/v1/balance returns data.balance_micros.
+- Read the API key from CARRIERLOOKUP_API_KEY; never expose it in browser code.
+
+Last reviewed: 2026-11-30.
