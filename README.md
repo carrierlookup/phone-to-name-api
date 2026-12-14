@@ -1,6 +1,6 @@
 # Phone to Name API | CarrierLookup
 
-Upload a list of phone numbers to look up associated names. The CSV shows each number and its result. You are charged only for entries that return a name; the rest of the amount held is refunded when the task finishes. This is the official CarrierLookup example repository for asynchronous bulk file tasks, with runnable clients in seven languages.
+Look up a historical name associated with a phone number. This is the official CarrierLookup example repository for synchronous single and multi checks (up to 100 numbers per request) and asynchronous bulk file tasks, with runnable clients in seven languages.
 
 - **API documentation:** https://carrierlookup.online/api-docs
 - **API base URL:** `https://api.carrierlookup.online`
@@ -8,11 +8,107 @@ Upload a list of phone numbers to look up associated names. The CSV shows each n
 - **Get an API key:** https://carrierlookup.online/register?utm_source=github&utm_medium=referral&utm_campaign=carrierlookup_phone-to-name-api
 - **Pricing:** https://carrierlookup.online/pricing
 
+The `name` field is a historical association. It cannot establish current ownership. Only matches are billed. A completed lookup may return an empty name.
+
 ## Products in this repository
 
 | Product | Code | How it runs | Input | Product page |
 |---|---|---|---|---|
-| Bulk Phone to Name | `phone_to_name_batch` | Bulk file task | phone number (E.164) | https://carrierlookup.online/products/phone_to_name_batch |
+| Phone to Name | `phone_to_name` | Synchronous (single or multi) | phone number (E.164) | https://carrierlookup.online/products/phone_to_name |
+| Bulk Phone to Name | `phone_to_name_batch` | Bulk file task | phone number (E.164) | https://carrierlookup.online/products/phone_to_name |
+
+## Phone to Name (`phone_to_name`)
+
+Look up a historical name associated with a phone number.
+
+### Single check — `POST /api/v1/check`
+
+```bash
+curl -X POST "https://api.carrierlookup.online/api/v1/check" \
+  -H "X-API-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "service_type": "phone_to_name", "identifier": "+15125550173" }'
+```
+
+**Name found**
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "phone_to_name",
+    "identifier": "+15125550173",
+    "name": "Jane Doe"
+  }
+}
+```
+
+**No name found**
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "phone_to_name",
+    "identifier": "+15125550105",
+    "name": ""
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | string | The historical name on file for this entry. Empty when nothing is on file (not charged). |
+
+### Multi check — `POST /api/v1/batch-check`
+
+Send 1–100 numbers with one `service_type`. Results keep the input order and each item is billed on its own.
+
+```bash
+curl -X POST "https://api.carrierlookup.online/api/v1/batch-check" \
+  -H "X-API-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "service_type": "phone_to_name", "identifiers": ["+15125550173", "+15125550105", "12345"] }'
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "phone_to_name",
+    "total": 3,
+    "succeeded": 2,
+    "failed": 1,
+    "results": [
+      {
+        "identifier": "+15125550173",
+        "exists": true,
+        "name": "Jane Doe"
+      },
+      {
+        "identifier": "+15125550105",
+        "exists": true,
+        "name": ""
+      },
+      {
+        "identifier": "12345",
+        "exists": false
+      }
+    ]
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `identifier` | string | Valid numbers are normalized to E.164. Invalid numbers retain the submitted value and return exists: false. |
+| `exists` | boolean | Whether this number produced a result. false means the format was invalid, the result was undetermined, or the check failed; when false, none of the fields below are present. |
+| `name` | string | The historical name on file for this entry. Empty when nothing is on file (not charged). |
+
+`exists: false` means the item has no result (invalid format, undetermined or failed). Never read it as a negative answer.
 
 ## Bulk Phone to Name (`phone_to_name_batch`)
 
@@ -94,12 +190,14 @@ curl "https://api.carrierlookup.online/api/v1/bulk-tasks/TASK_ID" \
 
 | Column | Example | Description |
 |---|---|---|
-| `identifier` | 12025550100 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 12345678900). |
-| `activated` | yes | The submitted identifier. |
-| `name` | Jane Doe | Name |
+| `identifier` | 12025550100 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 15125550173). |
+| `name` | Jane Doe | The historical name on file for this entry. Empty when nothing is on file (not charged). |
 
 ## Limits, timeouts and errors
 
+- **5 requests in flight per user.** Single and multi checks share this limit; a multi request counts as one request. Only one multi check per account runs at a time.
+- **Timeouts:** 60 seconds for a single check, 300 seconds for a multi check. A timed-out multi check fails as a whole and is refunded in full.
+- Undetermined results return HTTP `422` with code `42200` and are not charged.
 - **Bulk files:** `.txt` or `.csv`, one identifier per line, up to 20 MB. An optional `Idempotency-Key` header (up to 128 characters) returns the original task when a submit is replayed.
 - Unused reserved balance is refunded when a task settles.
 - `GET /api/v1/balance` returns the balance in USD micros (`data.balance_micros`, 1,000,000 = USD 1).
@@ -122,7 +220,9 @@ Do not blindly repeat a request after an uncertain client-side timeout; check yo
 
 ## Runnable examples in seven languages
 
-Every client reads the key from `CARRIERLOOKUP_API_KEY` and supports `MODE` = `bulk`.
+The default remains `MODE=bulk`. For one number, set `MODE=single` and `IDENTIFIER`. For 1–100 numbers, set `MODE=batch` and comma-separated `IDENTIFIERS`. Leave `SERVICE_TYPE` unset to choose the matching code automatically.
+
+Every client reads the key from `CARRIERLOOKUP_API_KEY` and supports `MODE` = `single`, `batch`, `bulk`.
 
 | Language | Folder | Run |
 |---|---|---|
@@ -137,6 +237,10 @@ Every client reads the key from `CARRIERLOOKUP_API_KEY` and supports `MODE` = `b
 `examples/numbers.txt` contains reserved example identifiers that only show the file format. Use your own authorized list.
 
 ## Frequently asked questions
+
+### How should I handle `exists: false` in a synchronous list?
+
+The item has no determined result. An item with `exists: true` and an empty `name` is a completed lookup without a match.
 
 ### What does the minimum billable count mean?
 
@@ -158,4 +262,4 @@ Process only identifiers you are authorized to check and follow applicable priva
 
 ---
 
-*Last reviewed: 2026-11-30 · Maintained by CarrierLookup.*
+*Last reviewed: 2026-12-14 · Maintained by CarrierLookup.*

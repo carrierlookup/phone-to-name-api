@@ -4,8 +4,9 @@ Java 11+, standard library only (`java Client.java` runs it without a build step
 
 ```sh
 export CARRIERLOOKUP_API_KEY=YOUR_API_KEY
-MODE=bulk java Client.java
+MODE=single java Client.java
 ```
 
-`MODE` is one of `bulk`. Optional environment variables: SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
+`MODE` is one of `single`, `batch`, `bulk`. Optional environment variables: SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
+If MODE is omitted, the client uses bulk mode.
 Keep the key on a trusted server and never commit it.

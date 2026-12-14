@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: CarrierLookup Phone to Name API
-  version: '2026-11-30'
-  description: Official CarrierLookup contract for phone_to_name_batch.
+  version: '2026-12-14'
+  description: Official CarrierLookup contract for phone_to_name, phone_to_name_batch.
   contact:
     url: https://carrierlookup.online/api-docs
 servers:
@@ -10,14 +10,20 @@ servers:
 security:
 - apiKey: []
 x-products:
+- code: phone_to_name
+  name: Phone to Name
+  mode: sync
+  input: phone
+  landing_page: https://carrierlookup.online/products/phone_to_name
+  fields:
+  - name
 - code: phone_to_name_batch
   name: Bulk Phone to Name
   mode: bulk
   input: phone
-  landing_page: https://carrierlookup.online/products/phone_to_name_batch
+  landing_page: https://carrierlookup.online/products/phone_to_name
   fields:
   - identifier
-  - activated
   - name
   bulk:
     min_items: 1
@@ -38,6 +44,109 @@ paths:
                 $ref: '#/components/schemas/Balance'
         '401': &id001
           description: Missing or invalid API key (40100)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/check:
+    post:
+      operationId: check
+      summary: Check one identifier synchronously
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - service_type
+              - identifier
+              properties:
+                service_type: &id002
+                  type: string
+                  enum:
+                  - phone_to_name
+                identifier:
+                  type: string
+      responses:
+        '200':
+          description: Determined result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckResult'
+        '422':
+          description: Undetermined (42200), not charged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400': &id003
+          description: Invalid request (40000, 40001, 40002)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': *id001
+        '402': &id004
+          description: Insufficient balance (40200)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429': &id005
+          description: Rate or concurrency limit (42900, 42901)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503': &id006
+          description: At capacity or maintenance (50303, 50300)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timed out (50400), not charged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/batch-check:
+    post:
+      operationId: batchCheck
+      summary: Check 1–100 identifiers synchronously
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - service_type
+              - identifiers
+              properties:
+                service_type: *id002
+                identifiers:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Ordered results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResult'
+        '400': *id003
+        '401': *id001
+        '402': *id004
+        '429': *id005
+        '503': *id006
+        '504':
+          description: Timed out (50400); whole batch refunded
           content:
             application/json:
               schema:
@@ -81,31 +190,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BulkTask'
-        '400':
-          description: Invalid request (40000, 40001, 40002)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '400': *id003
         '401': *id001
-        '402':
-          description: Insufficient balance (40200)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate or concurrency limit (42900, 42901)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: At capacity or maintenance (50303, 50300)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '402': *id004
+        '429': *id005
+        '503': *id006
   /api/v1/bulk-tasks/{id}:
     get:
       operationId: getBulkTask
@@ -156,6 +245,52 @@ components:
             balance_micros:
               type: integer
               format: int64
+    CheckResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 0
+        msg:
+          type: string
+        data:
+          type: object
+          properties:
+            service_type:
+              type: string
+            identifier: &id007
+              type: string
+            name: &id008
+              type: string
+              description: The historical name on file for this entry. Empty when nothing is on file (not charged).
+    BatchResult:
+      type: object
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: object
+          properties:
+            service_type:
+              type: string
+            total:
+              type: integer
+            succeeded:
+              type: integer
+            failed:
+              type: integer
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  identifier: *id007
+                  name: *id008
+                  exists:
+                    type: boolean
+                    description: false means no result for this item; never a negative answer.
     BulkTask:
       type: object
       properties:

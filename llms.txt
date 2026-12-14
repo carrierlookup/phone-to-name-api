@@ -1,5 +1,5 @@
 # CarrierLookup Phone to Name API
-> Official CarrierLookup API examples for phone_to_name_batch.
+> Official CarrierLookup API examples for phone_to_name, phone_to_name_batch.
 
 ## Canonical resources
 - [API documentation](https://carrierlookup.online/api-docs): request, response, limits and error codes.
@@ -8,12 +8,19 @@
 - [Registration](https://carrierlookup.online/register): create an account and an API key.
 
 ## Products
-- `phone_to_name_batch` — Bulk Phone to Name (phone number (E.164)): Upload a list of phone numbers to look up associated names. The CSV shows each number and its result. You are charged only for entries that return a name; the rest of the amount held is refunded when the task finishes. Product page: https://carrierlookup.online/products/phone_to_name_batch Bulk task: 1–500,000 entries, minimum billable 0.
+- `phone_to_name` — Phone to Name (phone number (E.164)): Look up a historical name associated with a phone number. Product page: https://carrierlookup.online/products/phone_to_name
+- `phone_to_name_batch` — Bulk Phone to Name (phone number (E.164)): Upload a list of phone numbers to look up associated names. The CSV shows each number and its result. You are charged only for entries that return a name; the rest of the amount held is refunded when the task finishes. Product page: https://carrierlookup.online/products/phone_to_name Bulk task: 1–500,000 entries, minimum billable 0.
+
+The `name` field is a historical association. It cannot establish current ownership. Only matches are billed. A completed lookup may return an empty name.
+
+CSV columns in order: `identifier`, `name`.
 
 ## Integration facts
 - Base URL: https://api.carrierlookup.online. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
+- Synchronous: POST /api/v1/check (one identifier) or POST /api/v1/batch-check (1–100, ordered). exists=false in a multi result means no result, never a negative.
+- 42200 = undetermined, not charged. 5 requests in flight per user; one multi check at a time; 60 s single / 300 s multi timeouts.
 - Bulk: POST /api/v1/bulk-tasks (multipart service_type, country for phone products before file, file .txt/.csv up to 20 MB), then GET /api/v1/bulk-tasks/{id} no more than every 30 s until status is success or failed; download result_url.
 - GET /api/v1/balance returns data.balance_micros.
 - Read the API key from CARRIERLOOKUP_API_KEY; never expose it in browser code.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-14.

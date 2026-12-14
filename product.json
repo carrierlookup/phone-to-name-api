@@ -2,7 +2,7 @@
   "name": "Phone to Name API",
   "brand": "CarrierLookup",
   "repository": "carrierlookup/phone-to-name-api",
-  "description": "Upload a list of phone numbers to look up associated names. The CSV shows each number and its result. You are charged only for entries that return a name; the rest of the amount held is refunded when the task finishes.",
+  "description": "Look up a historical name associated with a phone number.",
   "official_site": "https://carrierlookup.online",
   "canonical_docs": "https://carrierlookup.online/api-docs",
   "base_url": "https://api.carrierlookup.online",
@@ -12,6 +12,14 @@
     "env": "CARRIERLOOKUP_API_KEY"
   },
   "endpoints": {
+    "single": {
+      "method": "POST",
+      "path": "/api/v1/check"
+    },
+    "batch": {
+      "method": "POST",
+      "path": "/api/v1/batch-check"
+    },
     "bulk_submit": {
       "method": "POST",
       "path": "/api/v1/bulk-tasks"
@@ -27,14 +35,23 @@
   },
   "products": [
     {
+      "code": "phone_to_name",
+      "name": "Phone to Name",
+      "mode": "sync",
+      "input": "phone",
+      "landing_page": "https://carrierlookup.online/products/phone_to_name",
+      "fields": [
+        "name"
+      ]
+    },
+    {
       "code": "phone_to_name_batch",
       "name": "Bulk Phone to Name",
       "mode": "bulk",
       "input": "phone",
-      "landing_page": "https://carrierlookup.online/products/phone_to_name_batch",
+      "landing_page": "https://carrierlookup.online/products/phone_to_name",
       "fields": [
         "identifier",
-        "activated",
         "name"
       ],
       "bulk": {
@@ -47,5 +64,5 @@
   ],
   "pricing_url": "https://carrierlookup.online/pricing",
   "license": "MIT",
-  "last_reviewed": "2026-11-30"
+  "last_reviewed": "2026-12-14"
 }

@@ -1,5 +1,5 @@
-// CarrierLookup API example: bulk.
-// .NET 8:  export CARRIERLOOKUP_API_KEY=sk_your_api_key && MODE=bulk dotnet run
+// CarrierLookup API example: single, batch, bulk.
+// .NET 8:  export CARRIERLOOKUP_API_KEY=sk_your_api_key && MODE=single dotnet run
 // Environment: MODE, SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
 using System.Net.Http.Headers;
 using System.Text;
@@ -10,7 +10,7 @@ static string Env(string name, string fallback) => Environment.GetEnvironmentVar
 var baseUrl = Env("API_BASE_URL", "https://api.carrierlookup.online").TrimEnd('/');
 var key = Env("CARRIERLOOKUP_API_KEY", "");
 if (key == "") { Console.Error.WriteLine("Set CARRIERLOOKUP_API_KEY first."); return 1; }
-var defaultService = new Dictionary<string, string> { ["bulk"] = "phone_to_name_batch" };
+var defaultService = new Dictionary<string, string> { ["single"] = "phone_to_name", ["batch"] = "phone_to_name", ["bulk"] = "phone_to_name_batch" };
 var mode = Env("MODE", "bulk");
 if (!defaultService.ContainsKey(mode)) { Console.Error.WriteLine("MODE must be one of: " + string.Join(", ", defaultService.Keys)); return 1; }
 var service = Env("SERVICE_TYPE", defaultService[mode]);

@@ -1,8 +1,8 @@
 <?php
-// CarrierLookup API example: bulk.
+// CarrierLookup API example: single, batch, bulk.
 // PHP 8 with the curl extension.
 //   export CARRIERLOOKUP_API_KEY=sk_your_api_key
-//   MODE=bulk php client.php
+//   MODE=single php client.php
 // Environment: MODE, SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
 
 function env(string $name, string $fallback): string
@@ -13,7 +13,7 @@ function env(string $name, string $fallback): string
 
 $base = rtrim(env('API_BASE_URL', 'https://api.carrierlookup.online'), '/');
 $key = env('CARRIERLOOKUP_API_KEY', '');
-$defaultService = ['bulk' => 'phone_to_name_batch'];
+$defaultService = ['single' => 'phone_to_name', 'batch' => 'phone_to_name', 'bulk' => 'phone_to_name_batch'];
 $mode = env('MODE', 'bulk');
 if ($key === '') { fwrite(STDERR, "Set CARRIERLOOKUP_API_KEY first.\n"); exit(1); }
 if (!isset($defaultService[$mode])) { fwrite(STDERR, 'MODE must be one of: ' . implode(', ', array_keys($defaultService)) . "\n"); exit(1); }

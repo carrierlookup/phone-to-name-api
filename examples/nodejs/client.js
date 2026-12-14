@@ -1,7 +1,7 @@
-// CarrierLookup API example: bulk.
+// CarrierLookup API example: single, batch, bulk.
 // Node.js 18+ (built-in fetch, FormData, Blob). No dependencies.
 //   export CARRIERLOOKUP_API_KEY=sk_your_api_key
-//   MODE=bulk node client.js
+//   MODE=single node client.js
 // Environment: MODE, SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
@@ -9,7 +9,7 @@ import { basename } from "node:path";
 const BASE = (process.env.API_BASE_URL || "https://api.carrierlookup.online").replace(/\/$/, "");
 const KEY = process.env.CARRIERLOOKUP_API_KEY || "";
 const MODE = process.env.MODE || "bulk";
-const DEFAULT_SERVICE = {bulk: "phone_to_name_batch"};
+const DEFAULT_SERVICE = {single: "phone_to_name", batch: "phone_to_name", bulk: "phone_to_name_batch"};
 
 async function call(method, path, { json, form, timeoutMs = 330_000 } = {}) {
   const headers = { "X-API-Key": KEY };

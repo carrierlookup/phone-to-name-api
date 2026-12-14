@@ -1,10 +1,10 @@
-"""CarrierLookup API example: bulk.
+"""CarrierLookup API example: single, batch, bulk.
 
 Usage:
   export CARRIERLOOKUP_API_KEY=sk_your_api_key
-  MODE=bulk python3 client.py
+  MODE=single python3 client.py
 
-Environment: MODE (bulk), SERVICE_TYPE, IDENTIFIER, IDENTIFIERS (comma
+Environment: MODE (single, batch, bulk), SERVICE_TYPE, IDENTIFIER, IDENTIFIERS (comma
 separated), FILE, COUNTRY, TASK_ID (resume polling), API_BASE_URL.
 Only the Python standard library is used.
 """
@@ -19,7 +19,7 @@ import uuid
 BASE = os.environ.get("API_BASE_URL", "https://api.carrierlookup.online").rstrip("/")
 KEY = os.environ.get("CARRIERLOOKUP_API_KEY", "")
 MODE = os.environ.get("MODE", "bulk")
-DEFAULT_SERVICE = {"bulk": "phone_to_name_batch"}
+DEFAULT_SERVICE = {"single": "phone_to_name", "batch": "phone_to_name", "bulk": "phone_to_name_batch"}
 
 
 def call(method, path, body=None, form=None, timeout=330):
